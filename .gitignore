@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate*
+*.tfplan
+*.zip
+*.tfvars
+!*.example.tfvars
+.env
