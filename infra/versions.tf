@@ -8,6 +8,6 @@ terraform {
 }
 variable "account_id" { type = string }
 provider "aws" {
-  region = "ap-south-1"
+  region = "ap-southeast-2"
   allowed_account_ids = [var.account_id]
 }
