@@ -3,6 +3,7 @@ set -euo pipefail
 case "$SERVICE" in order|payment|inventory) ;; *) exit 1;; esac
 fn="lab-$SERVICE"
 alias=live
+case "$MODE" in release|rollback) ;; *) echo "::error::Invalid deployment mode"; exit 1;; esac
 current=$(aws lambda get-alias --function-name "$fn" --name "$alias" --query FunctionVersion --output text)
 weights=$(aws lambda get-alias --function-name "$fn" --name "$alias" --query 'RoutingConfig.AdditionalVersionWeights' --output json)
 if ! jq -e '. == null or . == {}' <<< "$weights" >/dev/null; then echo "Existing traffic shift; stop and investigate"; exit 1; fi
@@ -14,7 +15,12 @@ if [ "$MODE" = release ]; then
   target=$(aws lambda publish-version --function-name "$fn" --description "$GITHUB_SHA" --query Version --output text)
 else
   target="$TARGET_VERSION"
-  [[ "$target" =~ ^[1-9][0-9]*$ ]]
+  if [[ ! "$target" =~ ^[1-9][0-9]*$ ]]; then
+    echo "::error::Rollback requires target_version to be an existing positive numbered Lambda version."
+    echo "Current live version: $current"
+    aws lambda list-versions-by-function --function-name "$fn" --query 'Versions[?Version!=`$LATEST`].Version' --output table
+    exit 1
+  fi
   aws lambda get-function --function-name "$fn" --qualifier "$target" >/dev/null
 fi
 if [ "$current" = "$target" ]; then echo "Already live"; exit 0; fi
