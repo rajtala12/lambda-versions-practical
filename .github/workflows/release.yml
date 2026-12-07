@@ -11,7 +11,7 @@ on:
         options: [release, rollback]
         default: release
       target_version:
-        description: Required for rollback: existing numbered version (e.g. 1)
+        description: "Required for rollback: existing numbered version (e.g. 1)"
         type: string
         required: false
 permissions:
